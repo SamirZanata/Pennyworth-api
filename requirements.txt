@@ -1,0 +1,11 @@
+langchain-google-genai
+langgraph
+fastapi
+uvicorn
+requests
+python-dotenv
+psycopg2-binary
+sqlalchemy
+pgvector
+apscheduler
+pydantic

@@ -1,0 +1,17 @@
+services:
+  db:
+    image: ankane/pgvector:latest
+    container_name: agente_postgres
+    restart: always
+    ports:
+      - "5435:5432"
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=agente_senha
+      - POSTGRES_DB=agente_db
+    volumes:
+      - ./postgres_data:/var/lib/postgresql/data
+
+networks:
+  default:
+    name: agente_network
