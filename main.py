@@ -1,4 +1,13 @@
 import uuid
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# Carrega o .env da raiz do projeto antes de importar o grafo (que instancia o LLM).
+# override=True: valores do .env substituem GOOGLE_API_KEY etc. já exportados no shell
+# (sem isso, uma chave inválida no ambiente ignora o .env e o erro continua igual).
+load_dotenv(Path(__file__).resolve().parent / ".env", override=True)
+
 from langchain_core.messages import HumanMessage
 
 # ADICIONE O PREFIXO 'src.' NESTAS LINHAS:

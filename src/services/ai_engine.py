@@ -1,26 +1,43 @@
 import os
+from pathlib import Path
 from typing import List
+
 from dotenv import load_dotenv
 from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
 
-load_dotenv()
+# Raiz do repositório (src/services -> parents[2])
+_ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(_ROOT / ".env", override=True)
+
+
+def _google_api_key() -> str:
+    raw = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY") or ""
+    return raw.strip().strip('"').strip("'")
 
 
 class AIEngine:
     def __init__(self):
-        api_key = os.getenv("GOOGLE_API_KEY")
+        api_key = _google_api_key()
 
         if not api_key:
-            raise ValueError("❌ GOOGLE_API_KEY não encontrada no .env")
+            raise ValueError(
+                "❌ GOOGLE_API_KEY (ou GEMINI_API_KEY) ausente em "
+                f"{_ROOT / '.env'} ou vazia após trim."
+            )
 
+        embedding_model = os.getenv(
+            "GOOGLE_GENAI_EMBEDDING_MODEL", "models/gemini-embedding-001"
+        ).strip()
         self.embeddings = GoogleGenerativeAIEmbeddings(
-            model="models/gemini-embedding-001",
+            model=embedding_model,
             google_api_key=api_key,
             task_type="retrieval_document",
         )
 
+        # Free tier quotas vary by model/region; 429 RESOURCE_EXHAUSTED → troque no .env.
+        chat_model = os.getenv("GOOGLE_GENAI_CHAT_MODEL", "gemini-2.5-flash").strip()
         self.llm = ChatGoogleGenerativeAI(
-            model="gemini-1.5-flash", google_api_key=api_key, temperature=0
+            model=chat_model, google_api_key=api_key, temperature=0
         )
 
     # ESTE MÉTODO PRECISA ESTAR IDENTADO AQUI (DENTRO DA CLASSE)

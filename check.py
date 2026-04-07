@@ -1,18 +1,23 @@
 import os
-import google.generativeai as genai
-from dotenv import load_dotenv
+from pathlib import Path
 
-load_dotenv()
-api_key = os.getenv("GOOGLE_API_KEY")
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv(Path(__file__).resolve().parent / ".env", override=True)
+api_key = (os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip().strip(
+    '"'
+).strip("'")
 
 if not api_key:
-    print("❌ Erro: GOOGLE_API_KEY não está no seu .env")
-else:
-    try:
-        genai.configure(api_key=api_key)
-        print("--- Modelos de Embedding Disponíveis ---")
-        for m in genai.list_models():
-            if "embedContent" in m.supported_generation_methods:
-                print(f"✅ {m.name}")
-    except Exception as e:
-        print(f"❌ Erro na API: {e}")
+    raise SystemExit("❌ Defina GOOGLE_API_KEY (ou GEMINI_API_KEY) no .env da raiz do projeto.")
+
+client = genai.Client(api_key=api_key)
+
+print("--- Todos os Modelos Visíveis na sua Chave ---")
+try:
+    for model in client.models.list():
+        # Listamos apenas o nome e o display_name para evitar erros de atributo
+        print(f"✅ {model.name}")
+except Exception as e:
+    print(f"❌ Erro crítico: {e}")
