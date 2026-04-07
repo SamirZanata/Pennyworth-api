@@ -1,0 +1,15 @@
+# Python virtual environment
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables (SECURITY!)
+.env
+
+# Database data (Docker persistence)
+postgres_data/
+
+# IDE settings
+.vscode/
+.cursor/
