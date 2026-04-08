@@ -25,7 +25,8 @@ services:
       - SERVER_PORT=8080
       - SERVER_URL=http://localhost:8080
       - AUTH_TYPE=apikey
-      - AUTH_API_KEY=488Lvpjtk8vU6PSQ2vFwzzBemG94U+iJ57wPlqyE20Mgh8yVtiJ9YNp7UIFkB8eZ1K
+      - AUTH_API_KEY=alfred_secret_2026
+      - AUTHENTICATION_API_KEY=alfred_secret_2026
       - CORS_ORIGIN=*
     volumes:
       - ./evolution_data:/evolution/instances
