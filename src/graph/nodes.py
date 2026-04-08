@@ -1,4 +1,3 @@
-import json
 from src.services.ai_engine import AIEngine
 from src.services.memory_service import MemoryService
 from src.graph.state import AgentState
@@ -32,21 +31,34 @@ def analyze_and_check_conflicts(state: AgentState):
         # 2. Lógica de Roteamento baseada na Intenção
         if "INTENÇÃO: QUERY" in res:
             memories = memory_service.check_for_conflicts(user_msg, threshold=0.5)
+
             if memories:
-                context = "\n".join(f"- {m.content}" for m in memories)
+                contexto = "\n".join([f"- {m.content}" for m in memories])
+
+                prompt_polido = f"""
+            Você é o Alfred, o mordomo de Bruce Wayne.
+            O usuário perguntou: "{user_msg}"
+            Nos seus arquivos, você encontrou estes fatos:
+            {contexto}
+
+            Responda de forma extremamente educada, britânica e útil,
+            usando as informações encontradas. Se houver algo sobre preferências
+            alimentares, soe atencioso.
+            """
+                resposta_final = ai.llm.invoke(prompt_polido).content
                 return {
-                    "messages": [
-                        AIMessage(
-                            content=f"Baseado no que recordo, senhor:\n{context}"
-                        )
-                    ],
+                    "messages": [AIMessage(content=resposta_final)],
                     "next_step": "idle",
                     "pending_memory": None,
                 }
+
             return {
                 "messages": [
                     AIMessage(
-                        content="Perdoe-me, patrão, mas não encontrei registros sobre isso."
+                        content=(
+                            "Sinto muito, patrão, mas meus registros atuais não contêm "
+                            "essa informação específica. Devo pesquisar mais a fundo?"
+                        )
                     )
                 ],
                 "next_step": "idle",
