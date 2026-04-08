@@ -9,41 +9,64 @@ ai = AIEngine()
 
 
 def analyze_and_check_conflicts(state: AgentState):
-    """Extrai o fato e verifica se o patrão já mencionou algo parecido."""
-    last_msg = state["messages"][-1].content
-    db = SessionLocal()
+    """Analisa a intenção e busca memórias relevantes se necessário."""
+    user_msg = state["messages"][-1].content
+    ai = AIEngine()
+    db = next(get_db())
     memory_service = MemoryService(db, ai)
 
-    # 1. Extração via LLM
+    # 1. Prompt de Classificação de Intenção e Extração
     prompt = f"""
-    Contexto: Você é o Alfred, assistente pessoal.
-    Usuário disse: "{last_msg}"
-    Responda APENAS o JSON no formato: {{"fact": "descrição", "pattern": "hábito"}}
+    Você é o Alfred, o mordomo de Bruce Wayne. Analise a frase do usuário: "{user_msg}"
+    
+    Determine a INTENÇÃO:
+    - Se for uma pergunta sobre informações passadas, responda 'INTENÇÃO: QUERY'.
+    - Se for uma nova informação para guardar, extraia o fato e responda 'INTENÇÃO: FACT | FATO: <fato extraído>'.
+    - Se for apenas saudação ou conversa, responda 'INTENÇÃO: CHITCHAT'.
+
+    Responda apenas nesse formato.
     """
-    res = ai.llm.invoke(prompt)
 
-    # Limpeza básica caso a LLM mande markdown
-    content = res.content.replace("```json", "").replace("```", "").strip()
-    data = json.loads(content)
+    res = ai.llm.invoke(prompt).content
 
-    fact = data.get("fact")
-    response_text = (
-        "Em que posso ajudá-lo hoje, senhor?"  # Resposta padrão se não houver fato
-    )
+    # 2. Lógica de Roteamento baseada na Intenção
+    if "INTENÇÃO: QUERY" in res:
+        # Busca no banco para responder
+        memories = memory_service.check_for_conflicts(user_msg, threshold=0.5)
+        if memories:
+            context = "\n".join([f"- {m.content}" in memories])
+            return {
+                "messages": [f"🤵 Alfred: Baseado no que recordo, senhor:\n{context}"]
+            }
+        return {
+            "messages": [
+                f"🤵 Alfred: Perdoe-me, patrão, mas não encontrei registros sobre isso."
+            ]
+        }
 
-    if fact:
-        conflicts = memory_service.check_for_conflicts(fact, threshold=0.35)
+    if "INTENÇÃO: FACT" in res:
+        fato = res.split("FATO:")[1].strip()
+        # Busca conflitos antes de confirmar
+        conflicts = memory_service.check_for_conflicts(fato, threshold=0.3)
+
         if conflicts:
-            conflict_msg = conflicts[0].content
-            response_text = f"Perdoe-me a interrupção, patrão, mas você já mencionou algo semelhante: '{conflict_msg}'. Deseja que eu anote este novo fato assim mesmo?"
-        else:
-            response_text = f"Compreendido. Devo registrar que '{fact}' na sua memória?"
+            conflict_text = conflicts[0].content
+            return {
+                "fact_to_save": fato,
+                "messages": [
+                    f"🤵 Alfred: Senhor, você já mencionou algo semelhante: '{conflict_text}'. Deseja que eu atualize ou ignore?"
+                ],
+            }
 
-    return {
-        "pending_memory": data,
-        "messages": [AIMessage(content=response_text)],
-        "next_step": "awaiting_confirmation" if fact else "idle",
-    }
+        return {
+            "fact_to_save": fato,
+            "messages": [
+                f"🤵 Alfred: Compreendido. Devo registrar que '{fato}' em sua memória?"
+            ],
+        }
+
+    # Default para Chitchat ou outros
+    return {"messages": [ai.llm.invoke(user_msg).content]}
 
 
 # ESTA FUNÇÃO DEVE ESTAR FORA DA ANTERIOR (MESMO NÍVEL DE INDENTAÇÃO)
