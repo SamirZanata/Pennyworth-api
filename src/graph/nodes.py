@@ -14,7 +14,7 @@ def analyze_and_check_conflicts(state: AgentState):
     try:
         memory_service = MemoryService(db, ai)
 
-        # 1. Prompt de Classificação de Intenção e Extração
+        # 1. Classificação de intenção (ainda sem buscar o banco — não use contexto aqui)
         prompt = f"""
     Você é o Alfred, o mordomo de Bruce Wayne. Analise a frase do usuário: "{user_msg}"
 
@@ -23,7 +23,7 @@ def analyze_and_check_conflicts(state: AgentState):
     - Se for uma nova informação para guardar, extraia o fato e responda 'INTENÇÃO: FACT | FATO: <fato extraído>'.
     - Se for apenas saudação ou conversa, responda 'INTENÇÃO: CHITCHAT'.
 
-    Responda apenas nesse formato.
+    Responda apenas nesse formato. Use português na linha do fato, se houver.
     """
 
         res = ai.llm.invoke(prompt).content
@@ -44,6 +44,11 @@ def analyze_and_check_conflicts(state: AgentState):
             Responda de forma extremamente educada, britânica e útil,
             usando as informações encontradas. Se houver algo sobre preferências
             alimentares, soe atencioso.
+
+            Regras adicionais:
+            1. Responda obrigatoriamente em PORTUGUÊS.
+            2. Seja curto, direto e educado.
+            3. Evite parágrafos longos; vá direto ao ponto.
             """
                 resposta_final = ai.llm.invoke(prompt_polido).content
                 return {
