@@ -25,8 +25,9 @@ services:
       - SERVER_PORT=8080
       - SERVER_URL=http://localhost:8080
       - AUTH_TYPE=apikey
-      - AUTH_API_KEY=alfred_secret_2026
-      - AUTHENTICATION_API_KEY=alfred_secret_2026
+      # Mesmo segredo que AUTH_API_KEY no .env (o FastAPI envia no header apikey)
+      - AUTH_API_KEY=${AUTH_API_KEY}
+      - AUTHENTICATION_API_KEY=${AUTH_API_KEY}
       - CORS_ORIGIN=*
     volumes:
       - ./evolution_data:/evolution/instances

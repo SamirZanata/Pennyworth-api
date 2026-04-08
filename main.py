@@ -12,7 +12,6 @@ from langchain_core.messages import HumanMessage
 
 # ADICIONE O PREFIXO 'src.' NESTAS LINHAS:
 from src.graph.builder import app
-from src.graph.nodes import save_confirmed_memory
 
 
 def run_alfred():
@@ -22,7 +21,13 @@ def run_alfred():
     config = {"configurable": {"thread_id": str(uuid.uuid4())}}
 
     # Estado inicial
-    state = {"messages": [], "context": [], "pending_memory": None, "next_step": "idle"}
+    state = {
+        "messages": [],
+        "context": [],
+        "pending_memory": None,
+        "next_step": "idle",
+        "owner_id": "cli_local",
+    }
 
     while True:
         user_input = input("\nVocê: ")
@@ -31,27 +36,13 @@ def run_alfred():
             print("🤵 Alfred: Tenha uma excelente noite, senhor.")
             break
 
-        # Se houver algo pendente e o usuário confirmar
-        if state.get("pending_memory") and user_input.lower() in [
-            "sim",
-            "pode",
-            "ok",
-            "confirmado",
-            "claro",
-        ]:
-            # Chamamos diretamente o nó de salvar
-            from src.graph.nodes import save_confirmed_memory
-
-            state = save_confirmed_memory(state)
-            print(f"🤵 Alfred: {state['messages'][-1].content}")
-            state["pending_memory"] = None  # Limpa após salvar
-            continue
-
-        # Fluxo normal: análise de nova mensagem
         input_message = HumanMessage(content=user_input)
 
-        # Executa o Grafo (Nó de Análise)
-        output = app.invoke({"messages": [input_message]}, config)
+        # Grafo completo (confirmação "sim" → ToolNode grava antes da resposta).
+        output = app.invoke(
+            {"messages": [input_message], "owner_id": state.get("owner_id", "cli_local")},
+            config,
+        )
 
         # Atualiza o estado local com o que o Alfred pensou
         state.update(output)

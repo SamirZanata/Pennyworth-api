@@ -1,4 +1,5 @@
-from typing import Annotated, List, TypedDict, Optional
+from typing import Annotated, List, NotRequired, Optional, TypedDict
+
 from langchain_core.messages import BaseMessage
 from langgraph.graph.message import add_messages
 
@@ -12,3 +13,6 @@ class AgentState(TypedDict):
 
     # Status do fluxo: "idle", "awaiting_confirmation"
     next_step: str
+
+    # Mesmo valor em gravação e busca (ex.: WhatsApp sender id).
+    owner_id: NotRequired[str]
